@@ -1,3 +1,6 @@
 .env
 __pycache__/
 datasets/*.jsonl
+models/
+mlflow.db
+mlruns/

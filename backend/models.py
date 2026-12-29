@@ -15,9 +15,9 @@ class AutoEncoder:
     def __init__(self, net, mean, std, threshold):
         self.net, self.mean, self.std, self.threshold = net.eval(), mean, std, threshold
 
-    def _scale(self, X):
+    def _scale(self, X, device="cpu"):
         z = (np.asarray(X, dtype=np.float32) - self.mean) / self.std
-        return torch.from_numpy(np.clip(z, -10, 10).astype(np.float32))
+        return torch.from_numpy(np.clip(z, -10, 10).astype(np.float32)).to(device)
 
     def feature_errors(self, X):
         z = self._scale(X)
@@ -28,23 +28,26 @@ class AutoEncoder:
         return self.feature_errors(X).mean(axis=1)
 
     @classmethod
-    def fit(cls, X, epochs=60, seed=42):
-        """X must be normal traffic in time order. The last 20% sets the threshold."""
+    def fit(cls, X, epochs=60, seed=42, pretrained=None, device="cpu"):
+        """X must be normal traffic in time order. The last 20% sets the threshold.
+        `pretrained` is a saved autoencoder whose weights are the starting point;
+        scaling and threshold always come from X."""
         torch.manual_seed(seed)
         X = np.asarray(X, dtype=np.float32)
         cut = int(len(X) * 0.8)
         mean, std = X[:cut].mean(axis=0), X[:cut].std(axis=0)
         std[std < 1e-3] = 1.0
-        model = cls(network(), mean, std, 0.0)
-        data = model._scale(X[:cut])
-        model.net.train()
-        optimiser = torch.optim.Adam(model.net.parameters(), lr=3e-3)
+        net = cls.load(pretrained).net if pretrained else network()
+        model = cls(net, mean, std, 0.0)
+        data = model._scale(X[:cut], device)
+        model.net.to(device).train()
+        optimiser = torch.optim.Adam(model.net.parameters(), lr=1e-3 if pretrained else 3e-3)
         for _ in range(epochs):
             for batch in data[torch.randperm(len(data))].split(128):
                 optimiser.zero_grad()
                 nn.functional.mse_loss(model.net(batch), batch).backward()
                 optimiser.step()
-        model.net.eval()
+        model.net.to("cpu").eval()   # scoring and saving use the CPU
         model.threshold = float(np.quantile(model.errors(X[cut:]), 0.99))
         return model
 
@@ -54,7 +57,7 @@ class AutoEncoder:
 
     @classmethod
     def load(cls, path):
-        d = torch.load(path, weights_only=True)
+        d = torch.load(path, map_location="cpu", weights_only=True)
         net = network()
         net.load_state_dict(d["net"])
         return cls(net, d["mean"].numpy(), d["std"].numpy(), d["threshold"])

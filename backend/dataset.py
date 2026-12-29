@@ -17,10 +17,11 @@ def load(path=None, synthetic=False):
         events = [json.loads(line) for line in f if line.strip()]
     return sorted(events, key=lambda e: e["ts"])
 
-def table(events, forged=frozenset(), warmup=()):
+def table(events, forged=frozenset(), warmup=(), infer_resolvers=False):
     """Return X, y, findings for every reply in `events`.
     `warmup` is earlier traffic that only fills the history."""
-    resolvers = list(filter(None, os.getenv("TRUSTED_RESOLVERS", "").split(",")))
+    configured = "" if infer_resolvers else os.getenv("TRUSTED_RESOLVERS", "")
+    resolvers = list(filter(None, configured.split(",")))
     if not resolvers:   # assume the servers used in the data are the configured ones
         resolvers = {e["server_ip"] for e in [*warmup, *events]}
     rules, tracker = Rules(resolvers), Tracker()

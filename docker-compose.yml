@@ -45,7 +45,7 @@ services:
       REDIS_PASSWORD: ${REDIS_PASSWORD}
       TRUSTED_RESOLVERS: ${TRUSTED_RESOLVERS}
     volumes:
-      - models:/models
+      - ./models:/models
       - ./datasets:/datasets
       - ./signatures:/signatures:ro
     networks: [internal]
@@ -58,4 +58,3 @@ networks:
 volumes:
   redis_data:
   app_data:
-  models:

@@ -6,13 +6,20 @@ import numpy as np
 from sklearn.ensemble import IsolationForest
 import dataset
 import lab
+import tracking
 from models import AutoEncoder, Scorer
+
+RESULTS = {}
 
 def report(name, flagged, y):
     tp = int((flagged & (y == 1)).sum())
     fp = int((flagged & (y == 0)).sum())
     precision = tp / (tp + fp) if tp + fp else 0.0
     recall = tp / max(int(y.sum()), 1)
+    key = name.strip().replace("+", "plus").replace(",", "").replace("(", "").replace(")", "")
+    RESULTS[f"{len(RESULTS) // 3} {key} precision"] = precision
+    RESULTS[f"{len(RESULTS) // 3} {key} recall"] = recall
+    RESULTS[f"{len(RESULTS) // 3} {key} false rate"] = fp / max(int((y == 0).sum()), 1)
     print(f"{name:34}{precision:>10.3f}{recall:>10.3f}{fp / max(int((y == 0).sum()), 1):>12.4f}")
 
 def main():
@@ -20,6 +27,7 @@ def main():
     p.add_argument("--data", default="/datasets/normal.jsonl")
     p.add_argument("--synthetic", action="store_true")
     p.add_argument("--models", default=os.getenv("MODELS", "/models"))
+    p.add_argument("--run-name", default="evaluate")
     args = p.parse_args()
     with open(os.path.join(args.models, "meta.json")) as f:
         meta = json.load(f)
@@ -57,6 +65,8 @@ def main():
     report("  autoencoder", ae, y)
     report("  isolation forest (baseline)", iso_flag, y)
     report("  random forest", rf, y)
+    tracking.log(args.run_name, {"data": args.data, "models": args.models,
+                                 "synthetic": args.synthetic}, RESULTS)
 
 if __name__ == "__main__":
     main()
