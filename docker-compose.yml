@@ -1,0 +1,61 @@
+x-app: &app
+  build: ./backend
+  image: dnsguard-backend
+  restart: unless-stopped
+  depends_on:
+    redis: {condition: service_healthy}
+
+services:
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?set in .env}"]
+    environment: {REDISCLI_AUTH: "${REDIS_PASSWORD}"}
+    volumes: [redis_data:/data]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  api:
+    <<: *app
+    command: uvicorn api:app --host 0.0.0.0 --port 8000
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      API_TOKEN: ${API_TOKEN:?set in .env}
+      RETENTION_DAYS: ${RETENTION_DAYS:-30}
+    volumes: [app_data:/data]
+    ports: ["127.0.0.1:8000:8000"]
+    networks: [internal, edge]
+
+  analyzer:
+    <<: *app
+    command: python analyzer.py
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      TRUSTED_RESOLVERS: ${TRUSTED_RESOLVERS}
+    volumes: ["./signatures:/signatures:ro"]
+    networks: [internal]
+
+  ml:
+    <<: *app
+    command: python ml_scorer.py
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      TRUSTED_RESOLVERS: ${TRUSTED_RESOLVERS}
+    volumes:
+      - models:/models
+      - ./datasets:/datasets
+      - ./signatures:/signatures:ro
+    networks: [internal]
+    mem_limit: 1g
+
+networks:
+  internal: {internal: true}
+  edge: {}
+
+volumes:
+  redis_data:
+  app_data:
+  models:

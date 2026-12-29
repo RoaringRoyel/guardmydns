@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+redis
+pydantic
+numpy
+scikit-learn
+joblib
+shap

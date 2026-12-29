@@ -1,0 +1,6 @@
+-r backend/requirements.txt
+torch
+scapy
+requests
+pytest
+httpx

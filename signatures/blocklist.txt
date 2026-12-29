@@ -1,0 +1,2 @@
+# one domain or IP per line; hosts-file format also works
+malware-test.example
