@@ -1,6 +1,22 @@
+# secrets
 .env
+
+# Python
+.venv/
+.venv-*/
 __pycache__/
-datasets/*.jsonl
-models/
+*.pyc
+.pytest_cache/
+
+# DNS data: large, and it shows browsing history
+datasets/*
+!datasets/.gitkeep
+*.pcap
+*.pcapng
+
+# trained models and experiment records
+models/*
+!models/.gitkeep
 mlflow.db
 mlruns/
+mlartifacts/

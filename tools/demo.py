@@ -9,7 +9,8 @@ import requests
 import lab
 
 def main():
-    events, forged = lab.inject(lab.synthetic(n=200, seed=int(time.time()),
+    resolver = os.getenv("TRUSTED_RESOLVERS", "").split(",")[0] or "192.168.1.1"
+    events, forged = lab.inject(lab.synthetic(n=200, seed=int(time.time()), resolver=resolver,
                                               start=time.time() - 120), rate=0.08)
     for i in range(0, len(events), 500):
         requests.post("http://127.0.0.1:8000/events", json=events[i:i + 500],

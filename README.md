@@ -6,6 +6,15 @@ signatures, rules, autoencoder, Random Forest (with SHAP explanations).
 Needs: Windows 11, Docker Desktop, Python 3.12+, Npcap.
 All commands are PowerShell, run in this folder.
 
+## The app (easiest way)
+Install Docker Desktop, Python 3.12+, Npcap, and Wireshark (only for large captures).
+Double-click `setup.bat` once, then `DNSGuard.bat`.
+In the app: Settings (detect DNS, Save), Monitor (Start system, Start capture),
+then use the Alerts and Training tabs.
+If capture is refused, right-click `DNSGuard.bat` and run it as administrator.
+
+The commands below do the same by hand.
+
 ## Start
 1. `copy .env.example .env`, then change the password, token and resolvers
    (`ipconfig /all` shows your DNS servers).
