@@ -89,6 +89,20 @@ def alerts(limit: int = 100):
                            (max(1, min(limit, 1000)),)).fetchall()
     return [dict(x) for x in rows]
 
+@app.get("/traffic", dependencies=[Depends(auth)])
+def traffic(limit: int = 200):
+    """The newest DNS replies, each with its alert severity (None = no alert)."""
+    rows = r.xrevrange("dns.replies", count=max(1, min(limit, 500)))
+    items = [json.loads(fields["data"]) for _, fields in rows]
+    ids = [i["event"]["event_id"] for i in items]
+    severity = {}
+    if ids:
+        with db() as con:
+            marks = ",".join("?" * len(ids))
+            severity = dict(con.execute(
+                f"SELECT event_id, severity FROM alerts WHERE event_id IN ({marks})", ids))
+    return [i["event"] | {"severity": severity.get(i["event"]["event_id"])} for i in items]
+
 @app.websocket("/ws")
 async def ws(sock: WebSocket):
     if not secrets.compare_digest(sock.headers.get("x-api-token", "").encode(),

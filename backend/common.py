@@ -40,6 +40,6 @@ def consume(r, stream, group, name="worker-1"):
             for msg_id, fields in messages:
                 yield fields["data"]
                 r.xack(stream, group, msg_id)
-        except redis.ConnectionError:
+        except (redis.ConnectionError, redis.TimeoutError):
             time.sleep(2)   # Redis is restarting; try again
             last = "0"

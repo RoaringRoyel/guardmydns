@@ -16,6 +16,7 @@ from PySide6.QtCore import Qt
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from dashboard import Dashboard
+from live import LiveTraffic
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DEFAULTS = {"REDIS_PASSWORD": "", "API_TOKEN": "", "TRUSTED_RESOLVERS": "",
@@ -83,8 +84,10 @@ class App(QMainWindow):
         self.log.setFont(mono)
         self.alerts = Dashboard(poll=live)
 
+        self.live = LiveTraffic(poll=live)
         tabs = QTabWidget()
         tabs.addTab(self.monitor_tab(), "Monitor")
+        tabs.addTab(self.live, "Live traffic")
         tabs.addTab(self.alerts, "Alerts")
         tabs.addTab(self.training_tab(), "Training")
         tabs.addTab(self.settings_tab(), "Settings")
@@ -361,7 +364,7 @@ class App(QMainWindow):
             if p:
                 p.kill()
                 p.waitForFinished(2000)
-        for thread in (self.health, self.alerts.poller):
+        for thread in (self.health, self.alerts.poller, self.live.poller):
             thread.requestInterruption()
             thread.wait(6000)
         event.accept()
