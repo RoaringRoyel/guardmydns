@@ -9,8 +9,9 @@ All commands are PowerShell, run in this folder.
 ## The app (easiest way)
 Install Docker Desktop, Python 3.12+, Npcap, and Wireshark (only for large captures).
 Double-click `setup.bat` once, then `DNSGuard.bat`.
-In the app: Settings (detect DNS, Save), Monitor (Start system, Start capture),
-then use the Alerts and Training tabs.
+In the app: Settings (detect DNS, Save), Overview (Start system, Start capture),
+then use the Live traffic, Alerts and Training pages (Ctrl+1 to Ctrl+5 switch pages).
+Output from each task is under "Show log". The app follows Windows light or dark mode.
 If capture is refused, right-click `DNSGuard.bat` and run it as administrator.
 
 The commands below do the same by hand.

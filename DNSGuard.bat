@@ -1,8 +1,10 @@
 @echo off
 cd /d "%~dp0"
-if not exist .venv\Scripts\pythonw.exe (
+set "PY=.venv\Scripts\pythonw.exe"
+if not exist "%PY%" set "PY=.venv-train\Scripts\pythonw.exe"
+if not exist "%PY%" (
   echo Run setup.bat first.
   pause
   exit /b 1
 )
-start "" .venv\Scripts\pythonw.exe gui\app.py
+start "" "%PY%" gui\app.py
