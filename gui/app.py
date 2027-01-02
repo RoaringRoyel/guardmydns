@@ -20,11 +20,12 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import theme
 from dashboard import Dashboard
 from live import LiveTraffic
+from processes import ProcessesPage
 from widgets import ActivityChart, StatusLine, Tile, button, card, label, row, when
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DEFAULTS = {"REDIS_PASSWORD": "", "API_TOKEN": "", "TRUSTED_RESOLVERS": "",
-            "RETENTION_DAYS": "30"}
+            "RETENTION_DAYS": "30", "RECORD_ACTIVITY": "1"}
 
 def read_env():
     values = dict(DEFAULTS)
@@ -99,6 +100,9 @@ class App(QMainWindow):
 
         self.alerts = Dashboard(poll=live)
         self.live = LiveTraffic(poll=live)
+        self.activity = ProcessesPage(self.process, self.script, self.say,
+                                      record=self.config["RECORD_ACTIVITY"] != "0")
+        self.activity.recording_changed.connect(self.save_recording)
         self.pages, self.nav = QStackedWidget(), QButtonGroup(self)
         split = QSplitter(Qt.Vertical)
         split.addWidget(self.pages)
@@ -128,6 +132,7 @@ class App(QMainWindow):
         self.health.result.connect(self.show_health)
         if live:
             self.health.start()
+            self.activity.start()
 
     # ---------- layout ----------
     def sidebar(self):
@@ -142,6 +147,7 @@ class App(QMainWindow):
         layout.addSpacing(14)
         for i, (name, page) in enumerate((("Overview", self.overview_page()),
                 ("Live traffic", self.live), ("Alerts", self.alerts),
+                ("Processes", self.activity),
                 ("Training", self.training_page()), ("Settings", self.settings_page()))):
             self.pages.addWidget(page)
             b = QPushButton(name, checkable=True, checked=i == 0)
@@ -568,7 +574,12 @@ class App(QMainWindow):
         write_env(self.config)
         self.settings_note.setText("Saved. Press Start system on the Overview page to apply.")
 
+    def save_recording(self, on):
+        self.config["RECORD_ACTIVITY"] = "1" if on else "0"
+        write_env(self.config)
+
     def closeEvent(self, event):
+        self.activity.close_down()
         self.stopping_capture = True
         self.alerts.tray.hide()
         for p in (self.capture, self.mlflow, self.job):

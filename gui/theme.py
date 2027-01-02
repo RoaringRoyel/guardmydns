@@ -29,6 +29,7 @@ QLabel[role="brand"] {{ font-size: 17px; font-weight: 600; }}
 QLabel[role="title"] {{ font-size: 22px; font-weight: 600; }}
 QLabel[role="heading"] {{ font-size: 14px; font-weight: 600; }}
 QLabel[role="value"] {{ font-size: 26px; font-weight: 600; }}
+QLabel[role="name"] {{ font-size: 18px; font-weight: 600; }}
 QLabel[role="muted"] {{ color: {muted}; }}
 QPushButton {{ background: {surface}; border: 1px solid {border}; border-radius: 6px;
     padding: 6px 14px; }}
@@ -45,6 +46,10 @@ QPushButton[role="nav"] {{ border: 1px solid transparent; text-align: left;
     padding: 9px 12px; }}
 QPushButton[role="nav"]:checked {{ background: {selection}; font-weight: 600; }}
 QPushButton[role="nav"]:focus {{ border-color: {accent}; }}
+QPushButton[role="section"] {{ border: none; border-bottom: 2px solid transparent;
+    border-radius: 0; padding: 6px 10px; background: transparent; }}
+QPushButton[role="section"]:checked {{ border-bottom-color: {accent}; font-weight: 600; }}
+QPushButton[role="section"]:focus {{ background: {hover}; }}
 QLineEdit {{ background: {surface}; border: 1px solid {border}; border-radius: 6px;
     padding: 6px 10px; }}
 QLineEdit:focus {{ border-color: {accent}; }}

@@ -120,9 +120,9 @@ class SeverityDelegate(QStyledItemDelegate):
 
 class Table(QTableWidget):
     """Read-only rows. `widths` has one entry per column; None means stretch."""
-    def __init__(self, headers, widths, severity_column):
+    def __init__(self, headers, widths, severity_column=None, numeric=()):
         super().__init__(0, len(headers))
-        self.severity_column = severity_column
+        self.severity_column, self.numeric = severity_column, numeric
         self.setHorizontalHeaderLabels(headers)
         for col, width in enumerate(widths):
             if width is None:
@@ -137,7 +137,10 @@ class Table(QTableWidget):
         self.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.setSelectionMode(QAbstractItemView.SingleSelection)
         self.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        self.setItemDelegateForColumn(severity_column, SeverityDelegate(self))
+        for col in numeric:
+            self.horizontalHeaderItem(col).setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        if severity_column is not None:
+            self.setItemDelegateForColumn(severity_column, SeverityDelegate(self))
 
     def fill(self, rows):
         self.setRowCount(len(rows))
@@ -149,6 +152,8 @@ class Table(QTableWidget):
                     item.setData(Qt.AccessibleTextRole, value)
                 else:
                     item.setText(value)
+                    if col in self.numeric:
+                        item.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
                     # domain names come from the network: never let Qt read them as HTML
                     item.setToolTip(f"<span>{html.escape(value)}</span>" if value else "")
                 self.setItem(r, col, item)
@@ -288,3 +293,54 @@ class ActivityChart(QWidget):
     def leaveEvent(self, _event):
         self.hover = None
         self.update()
+
+class BarList(QWidget):
+    """Horizontal bars for one measure, largest first, with the value at each tip."""
+    ROW, NAMES = 28, 180
+
+    def __init__(self):
+        super().__init__()
+        self.items, self.show_value = [], str
+        self.setMouseTracking(True)
+        self.setMinimumHeight(self.ROW * 2)
+
+    def show_items(self, items, show_value):
+        """items: [(name, number)]"""
+        self.items, self.show_value = items, show_value
+        self.setMinimumHeight(self.ROW * max(len(items), 2))
+        self.setAccessibleName("; ".join(f"{n}: {show_value(v)}" for n, v in items))
+        self.update()
+
+    def paintEvent(self, _event):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        c, metrics = theme.C, p.fontMetrics()
+        if not self.items:
+            p.setPen(QColor(c["muted"]))
+            p.drawText(self.rect(), Qt.AlignCenter, "Nothing recorded for this yet.")
+            return
+        room = max(metrics.horizontalAdvance(self.show_value(v)) for _, v in self.items) + 12
+        full = max(self.width() - self.NAMES - room, 20)
+        top = max(v for _, v in self.items) or 1
+        for i, (name, value) in enumerate(self.items):
+            y, width = i * self.ROW, max(full * value / top, 2)
+            p.setPen(QColor(c["text"]))
+            p.drawText(QRectF(0, y, self.NAMES - 12, self.ROW), Qt.AlignRight | Qt.AlignVCenter,
+                       metrics.elidedText(name, Qt.ElideMiddle, self.NAMES - 12))
+            radius = min(4, width / 2)
+            bar = QPainterPath()
+            bar.addRoundedRect(QRectF(self.NAMES, y + 6, width, self.ROW - 12), radius, radius)
+            bar.addRect(QRectF(self.NAMES, y + 6, width / 2, self.ROW - 12))
+            bar.setFillRule(Qt.WindingFill)
+            p.fillPath(bar.simplified(), QColor(c["ok_series"]))   # one outline, no seam
+            p.drawText(QRectF(self.NAMES + width + 8, y, room, self.ROW), Qt.AlignVCenter,
+                       self.show_value(value))
+
+    def mouseMoveEvent(self, event):
+        i = int(event.position().y() // self.ROW)
+        if 0 <= i < len(self.items):
+            name, value = self.items[i]
+            QToolTip.showText(event.globalPosition().toPoint(),
+                              f"<span>{html.escape(name)}: {self.show_value(value)}</span>", self)
+        else:
+            QToolTip.hideText()
